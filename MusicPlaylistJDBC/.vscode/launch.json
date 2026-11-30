@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Launch Main (Modular)",
+      "request": "launch",
+      "mainClass": "com.musicplaylist.Main",
+      "projectName": "music-playlist-jdbc",
+      "env": {
+        "MUSIC_DB_URL": "jdbc:mysql://localhost:3306/music_playlist",
+        "MUSIC_DB_USER": "root",
+        "MUSIC_DB_PASSWORD": ""
+      }
+    },
+    {
+      "type": "java",
+      "name": "Launch MusicApp",
+      "request": "launch",
+      "mainClass": "com.music.MusicApp",
+      "projectName": "music-playlist-jdbc",
+      "env": {
+        "MUSIC_DB_URL": "jdbc:mysql://localhost:3306/music_playlist",
+        "MUSIC_DB_USER": "root",
+        "MUSIC_DB_PASSWORD": ""
+      }
+    }
+  ]
+}
+
