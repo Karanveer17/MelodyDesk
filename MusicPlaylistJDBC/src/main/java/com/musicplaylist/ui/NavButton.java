@@ -42,11 +42,11 @@ public class NavButton extends JButton {
         int cy = getHeight() / 2;
 
         if (hovering) {
-            g2.setColor(new Color(55, 55, 55));
+            g2.setColor(com.musicplaylist.util.AppTheme.isDarkMode() ? new Color(55, 55, 55) : new Color(224, 228, 236));
             g2.fillOval(cx - 16, cy - 16, 32, 32);
         }
 
-        g2.setColor(hovering ? Color.WHITE : new Color(210, 210, 210));
+        g2.setColor(hovering ? com.musicplaylist.util.AppTheme.TEXT_PRIMARY : com.musicplaylist.util.AppTheme.TEXT_MUTED);
 
         int h = 14;
         int barW = 3;

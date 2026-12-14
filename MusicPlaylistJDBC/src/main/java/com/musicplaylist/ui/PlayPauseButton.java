@@ -46,10 +46,10 @@ public class PlayPauseButton extends JButton {
         int x = (getWidth() - size) / 2;
         int y = (getHeight() - size) / 2;
 
-        g2.setColor(hovering ? new Color(30, 215, 96) : Color.WHITE);
+        g2.setColor(hovering ? new Color(30, 215, 96) : (com.musicplaylist.util.AppTheme.isDarkMode() ? Color.WHITE : new Color(29, 185, 84)));
         g2.fillOval(x, y, size, size);
 
-        g2.setColor(Color.BLACK);
+        g2.setColor(com.musicplaylist.util.AppTheme.isDarkMode() ? Color.BLACK : Color.WHITE);
 
         if (!isPlaying) {
             int tx = x + size / 2;

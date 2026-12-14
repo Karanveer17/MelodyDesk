@@ -9,22 +9,25 @@ import java.util.List;
 
 public class PlaylistDAO {
 
-    public List<Playlist> getAllPlaylists() throws SQLException {
+    public List<Playlist> getAllPlaylists(int userId) throws SQLException {
         List<Playlist> list = new LinkedList<>();
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement("SELECT id, name FROM playlists ORDER BY name");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(new Playlist(rs.getInt(1), rs.getString(2)));
+             PreparedStatement ps = c.prepareStatement("SELECT id, name FROM playlists WHERE user_id=? ORDER BY name")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new Playlist(rs.getInt(1), rs.getString(2)));
+                }
             }
         }
         return list;
     }
 
-    public int createPlaylist(String name) throws SQLException {
+    public int createPlaylist(int userId, String name) throws SQLException {
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO playlists(name) VALUES(?)", Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, name);
+             PreparedStatement ps = c.prepareStatement("INSERT INTO playlists(user_id, name) VALUES(?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, userId);
+            ps.setString(2, name);
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -35,10 +38,11 @@ public class PlaylistDAO {
         return -1;
     }
 
-    public void deletePlaylist(int playlistId) throws SQLException {
+    public void deletePlaylist(int userId, int playlistId) throws SQLException {
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement("DELETE FROM playlists WHERE id=?")) {
+             PreparedStatement ps = c.prepareStatement("DELETE FROM playlists WHERE id=? AND user_id=?")) {
             ps.setInt(1, playlistId);
+            ps.setInt(2, userId);
             ps.executeUpdate();
         }
     }
@@ -64,11 +68,12 @@ public class PlaylistDAO {
         }
     }
 
-    public List<Playlist> getPlaylistsForSong(int songId) throws SQLException {
+    public List<Playlist> getPlaylistsForSong(int userId, int songId) throws SQLException {
         List<Playlist> memberOf = new LinkedList<>();
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement("SELECT p.id, p.name FROM playlists p JOIN playlist_songs ps ON p.id=ps.playlist_id WHERE ps.song_id=? ORDER BY p.name")) {
+             PreparedStatement ps = c.prepareStatement("SELECT p.id, p.name FROM playlists p JOIN playlist_songs ps ON p.id=ps.playlist_id WHERE ps.song_id=? AND p.user_id=? ORDER BY p.name")) {
             ps.setInt(1, songId);
+            ps.setInt(2, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     memberOf.add(new Playlist(rs.getInt(1), rs.getString(2)));

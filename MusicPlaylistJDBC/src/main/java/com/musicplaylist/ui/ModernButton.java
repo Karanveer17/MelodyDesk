@@ -7,10 +7,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public class ModernButton extends JButton {
-    private final Color normalBg;
-    private final Color hoverBg;
-    private final Color normalFg;
-    private final Color borderColor;
+    private Color normalBg;
+    private Color hoverBg;
+    private Color normalFg;
+    private Color borderColor;
     private boolean hovering = false;
     private final int cornerRadius;
 
@@ -42,6 +42,15 @@ public class ModernButton extends JButton {
                 repaint();
             }
         });
+    }
+
+    public void updateColors(Color normalBg, Color hoverBg, Color normalFg, Color borderColor) {
+        this.normalBg = normalBg;
+        this.hoverBg = hoverBg;
+        this.normalFg = normalFg;
+        this.borderColor = borderColor;
+        setForeground(normalFg);
+        repaint();
     }
 
     @Override

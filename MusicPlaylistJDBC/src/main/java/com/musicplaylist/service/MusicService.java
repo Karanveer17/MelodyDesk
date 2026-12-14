@@ -7,6 +7,7 @@ import com.musicplaylist.model.Song;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 public class MusicService {
 
@@ -27,8 +28,36 @@ public class MusicService {
         return songDAO.getSongs(showingLibrary, activePlaylist, searchText);
     }
 
+    public List<Song> getLikedSongs(String searchText) throws SQLException {
+        return songDAO.getLikedSongs(searchText);
+    }
+
+    public List<Song> getSongsByMood(String mood, String searchText) throws SQLException {
+        return songDAO.getSongsByMood(mood, searchText);
+    }
+
+    public Map<String, Integer> getMoodCounts() throws SQLException {
+        return songDAO.getMoodCounts();
+    }
+
+    public int getLikedCount() throws SQLException {
+        return songDAO.getLikedCount();
+    }
+
+    public void setFavorite(int songId, boolean favorite) throws SQLException {
+        songDAO.setFavorite(songId, favorite);
+    }
+
+    public void updateMood(int songId, String mood) throws SQLException {
+        songDAO.updateMood(songId, mood);
+    }
+
     public void addLibrarySong(String title, String artist, String album, int duration) throws SQLException {
         songDAO.addSong(title, artist, album, duration);
+    }
+
+    public void addLibrarySong(String title, String artist, String album, int duration, String mood) throws SQLException {
+        songDAO.addSong(title, artist, album, duration, mood);
     }
 
     public void deleteLibrarySong(int songId) throws SQLException {
@@ -39,6 +68,14 @@ public class MusicService {
         songDAO.updateAudioPath(songId, audioPath);
     }
 
+    public String getLyrics(int songId) throws SQLException {
+        return songDAO.getLyrics(songId);
+    }
+
+    public void saveLyrics(int songId, String lyrics) throws SQLException {
+        songDAO.saveLyrics(songId, lyrics);
+    }
+
     public void logPlayHistory(int songId) {
         songDAO.logPlayHistory(songId);
     }
@@ -47,16 +84,16 @@ public class MusicService {
         return songDAO.getRecentlyPlayedHistory();
     }
 
-    public List<Playlist> getAllPlaylists() throws SQLException {
-        return playlistDAO.getAllPlaylists();
+    public List<Playlist> getAllPlaylists(int userId) throws SQLException {
+        return playlistDAO.getAllPlaylists(userId);
     }
 
-    public int createPlaylist(String name) throws SQLException {
-        return playlistDAO.createPlaylist(name);
+    public int createPlaylist(int userId, String name) throws SQLException {
+        return playlistDAO.createPlaylist(userId, name);
     }
 
-    public void deletePlaylist(int playlistId) throws SQLException {
-        playlistDAO.deletePlaylist(playlistId);
+    public void deletePlaylist(int userId, int playlistId) throws SQLException {
+        playlistDAO.deletePlaylist(userId, playlistId);
     }
 
     public int addSongToPlaylist(int playlistId, int songId) throws SQLException {
@@ -67,7 +104,7 @@ public class MusicService {
         return playlistDAO.removeSongFromPlaylist(playlistId, songId);
     }
 
-    public List<Playlist> getPlaylistsForSong(int songId) throws SQLException {
-        return playlistDAO.getPlaylistsForSong(songId);
+    public List<Playlist> getPlaylistsForSong(int userId, int songId) throws SQLException {
+        return playlistDAO.getPlaylistsForSong(userId, songId);
     }
 }

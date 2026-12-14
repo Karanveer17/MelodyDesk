@@ -133,10 +133,67 @@ public class DBConnection {
                         "album VARCHAR(160) NOT NULL," +
                         "duration INT NOT NULL," +
                         "audio_path VARCHAR(500) NULL," +
-                        "is_favorite TINYINT NOT NULL DEFAULT 0)");
+                        "is_favorite TINYINT NOT NULL DEFAULT 0," +
+                        "mood VARCHAR(50) NULL," +
+                        "lyrics TEXT NULL)");
+                try (java.sql.ResultSet colRs = c.getMetaData().getColumns(null, c.getCatalog(), "songs", "lyrics")) {
+                    if (!colRs.next()) {
+                        s.executeUpdate("ALTER TABLE songs ADD COLUMN lyrics TEXT NULL");
+                    }
+                }
+                try (java.sql.ResultSet colRs = c.getMetaData().getColumns(null, c.getCatalog(), "songs", "is_favorite")) {
+                    if (!colRs.next()) {
+                        s.executeUpdate("ALTER TABLE songs ADD COLUMN is_favorite TINYINT NOT NULL DEFAULT 0");
+                    }
+                }
+                try (java.sql.ResultSet colRs = c.getMetaData().getColumns(null, c.getCatalog(), "songs", "mood")) {
+                    if (!colRs.next()) {
+                        s.executeUpdate("ALTER TABLE songs ADD COLUMN mood VARCHAR(50) NULL");
+                    }
+                }
+                s.executeUpdate("CREATE TABLE IF NOT EXISTS users (" +
+                        "id INT AUTO_INCREMENT PRIMARY KEY," +
+                        "username VARCHAR(60) NOT NULL UNIQUE," +
+                        "display_name VARCHAR(100) NOT NULL," +
+                        "password_hash VARCHAR(128) NOT NULL," +
+                        "salt VARCHAR(64) NOT NULL," +
+                        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
                 s.executeUpdate("CREATE TABLE IF NOT EXISTS playlists (" +
                         "id INT AUTO_INCREMENT PRIMARY KEY," +
-                        "name VARCHAR(100) NOT NULL UNIQUE)");
+                        "user_id INT NULL," +
+                        "name VARCHAR(100) NOT NULL," +
+                        "UNIQUE KEY uq_playlists_user_name (user_id, name)," +
+                        "FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)");
+                try (java.sql.ResultSet colRs = c.getMetaData().getColumns(null, c.getCatalog(), "playlists", "user_id")) {
+                    if (!colRs.next()) {
+                        s.executeUpdate("ALTER TABLE playlists ADD COLUMN user_id INT NULL");
+                        try {
+                            // Drop old global UNIQUE constraint on playlists.name if present
+                            String oldIdx = null;
+                            try (java.sql.ResultSet idxRs = s.executeQuery("SHOW INDEX FROM playlists WHERE Column_name='name' AND Non_unique=0")) {
+                                while (idxRs.next()) {
+                                    String keyName = idxRs.getString("Key_name");
+                                    if (!"PRIMARY".equalsIgnoreCase(keyName) && !"uq_playlists_user_name".equalsIgnoreCase(keyName)) {
+                                        oldIdx = keyName;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (oldIdx != null) {
+                                s.executeUpdate("ALTER TABLE playlists DROP INDEX `" + oldIdx + "`");
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            s.executeUpdate("ALTER TABLE playlists ADD UNIQUE KEY uq_playlists_user_name (user_id, name)");
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            s.executeUpdate("ALTER TABLE playlists ADD CONSTRAINT fk_playlists_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE");
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
                 s.executeUpdate("CREATE TABLE IF NOT EXISTS playlist_songs (" +
                         "playlist_id INT NOT NULL," +
                         "song_id INT NOT NULL," +
@@ -154,51 +211,93 @@ public class DBConnection {
                 s.executeUpdate("DELETE FROM playlist_songs WHERE playlist_id IN (1, 2, 3)");
                 s.executeUpdate("DELETE FROM playlists WHERE id IN (1, 2, 3)");
 
-                // Seed the 40 real songs if not already present
+                // Remove English, extra, and first 4 seeded songs
+                s.executeUpdate("""
+                    DELETE FROM songs WHERE (title, artist) IN (
+                     ('Blinding Lights', 'The Weeknd'),
+                     ('Shape of You', 'Ed Sheeran'),
+                     ('Levitating', 'Dua Lipa'),
+                     ('Perfect', 'Ed Sheeran'),
+                     ('Believer', 'Imagine Dragons'),
+                     ('Starboy', 'The Weeknd'),
+                     ('As It Was', 'Harry Styles'),
+                     ('Heat Waves', 'Glass Animals'),
+                     ('Night Changes', 'One Direction'),
+                     ('Senorita', 'Shawn Mendes'),
+                     ('Counting Stars', 'OneRepublic'),
+                     ('Save Your Tears', 'The Weeknd'),
+                     ('Stay', 'The Kid LAROI'),
+                     ('Watermelon Sugar', 'Harry Styles'),
+                     ('Bad Guy', 'Billie Eilish'),
+                     ('Flowers', 'Miley Cyrus'),
+                     ('Viva La Vida', 'Coldplay'),
+                     ('Ghungroo', 'Arijit Singh'),
+                     ('Tera Ban Jaunga', 'Akhil Sachdeva'),
+                     ('Pasoori Nu', 'Arijit Singh'),
+                     ('Illuminati', 'Sushin Shyam'),
+                     ('Ve Kamleya', 'Arijit Singh'),
+                     ('Admiring You', 'Karan Aujla'),
+                     ('Insane', 'AP Dhillon'),
+                     ('With You', 'AP Dhillon'),
+                     ('Kesariya', 'Arijit Singh'),
+                     ('Tum Hi Ho', 'Arijit Singh'),
+                     ('Chaleya', 'Arijit Singh'),
+                     ('Apna Bana Le', 'Arijit Singh')
+                    )
+                """);
+
+                // Seed the 20 songs if not already present
                 s.executeUpdate("""
                     INSERT INTO songs(title, artist, album, duration) SELECT seed.title, seed.artist, seed.album, seed.duration FROM (
-                     SELECT 'Blinding Lights' title, 'The Weeknd' artist, 'After Hours' album, 200 duration UNION ALL
-                     SELECT 'Shape of You', 'Ed Sheeran', 'Divide', 234 UNION ALL
-                     SELECT 'Levitating', 'Dua Lipa', 'Future Nostalgia', 203 UNION ALL
-                     SELECT 'Perfect', 'Ed Sheeran', 'Divide', 263 UNION ALL
-                     SELECT 'Believer', 'Imagine Dragons', 'Evolve', 204 UNION ALL
-                     SELECT 'Starboy', 'The Weeknd', 'Starboy', 230 UNION ALL
-                     SELECT 'As It Was', 'Harry Styles', 'Harry''s House', 167 UNION ALL
-                     SELECT 'Heat Waves', 'Glass Animals', 'Dreamland', 239 UNION ALL
-                     SELECT 'Kesariya', 'Arijit Singh', 'Brahmastra', 268 UNION ALL
-                     SELECT 'Tum Hi Ho', 'Arijit Singh', 'Aashiqui 2', 262 UNION ALL
-                     SELECT 'Chaleya', 'Arijit Singh', 'Jawan', 200 UNION ALL
-                     SELECT 'Apna Bana Le', 'Arijit Singh', 'Bhediya', 261 UNION ALL
-                     SELECT 'Heeriye', 'Jasleen Royal', 'Heeriye', 194 UNION ALL
+                     SELECT 'Heeriye' title, 'Jasleen Royal' artist, 'Heeriye' album, 194 duration UNION ALL
                      SELECT 'Excuses', 'AP Dhillon', 'Hidden Gems', 176 UNION ALL
                      SELECT 'Brown Munde', 'AP Dhillon', 'Brown Munde', 255 UNION ALL
                      SELECT 'Lover', 'Diljit Dosanjh', 'MoonChild Era', 190 UNION ALL
                      SELECT 'Hass Hass', 'Diljit Dosanjh', 'Hass Hass', 160 UNION ALL
-                     SELECT 'Night Changes', 'One Direction', 'Four', 226 UNION ALL
-                     SELECT 'Senorita', 'Shawn Mendes', 'Senorita', 191 UNION ALL
-                     SELECT 'Counting Stars', 'OneRepublic', 'Native', 257 UNION ALL
-                     SELECT 'Raataan Lambiyan', 'Jubin Nautiyal', 'Shershaah', 230 UNION ALL
-                     SELECT 'Ghungroo', 'Arijit Singh', 'War', 302 UNION ALL
-                     SELECT 'Tera Ban Jaunga', 'Akhil Sachdeva', 'Kabir Singh', 236 UNION ALL
-                     SELECT 'Pasoori Nu', 'Arijit Singh', 'Satyaprem Ki Katha', 230 UNION ALL
-                     SELECT 'Illuminati', 'Sushin Shyam', 'Aavesham', 193 UNION ALL
-                     SELECT 'Ve Kamleya', 'Arijit Singh', 'Rocky Aur Rani Kii Prem Kahaani', 247 UNION ALL
-                     SELECT 'Pehle Bhi Main', 'Vishal Mishra', 'Animal', 250 UNION ALL
-                     SELECT 'Softly', 'Karan Aujla', 'Making Memories', 155 UNION ALL
-                     SELECT 'Winning Speech', 'Karan Aujla', 'Four Me', 213 UNION ALL
-                     SELECT 'Admiring You', 'Karan Aujla', 'Making Memories', 214 UNION ALL
                      SELECT 'GOAT', 'Diljit Dosanjh', 'G.O.A.T.', 223 UNION ALL
                      SELECT 'Lemonade', 'Diljit Dosanjh', 'Drive Thru', 174 UNION ALL
-                     SELECT 'Insane', 'AP Dhillon', 'Insane', 206 UNION ALL
-                     SELECT 'With You', 'AP Dhillon', 'With You', 154 UNION ALL
-                     SELECT 'Save Your Tears', 'The Weeknd', 'After Hours', 215 UNION ALL
-                     SELECT 'Stay', 'The Kid LAROI', 'F*CK LOVE 3', 141 UNION ALL
-                     SELECT 'Watermelon Sugar', 'Harry Styles', 'Fine Line', 174 UNION ALL
-                     SELECT 'Bad Guy', 'Billie Eilish', 'When We All Fall Asleep', 194 UNION ALL
-                     SELECT 'Flowers', 'Miley Cyrus', 'Endless Summer Vacation', 200 UNION ALL
-                     SELECT 'Viva La Vida', 'Coldplay', 'Viva La Vida', 242
+                     SELECT 'Softly', 'Karan Aujla', 'Making Memories', 155 UNION ALL
+                     SELECT 'Winning Speech', 'Karan Aujla', 'Four Me', 213 UNION ALL
+                     SELECT 'Raataan Lambiyan', 'Jubin Nautiyal', 'Shershaah', 230 UNION ALL
+                     SELECT 'Pehle Bhi Main', 'Vishal Mishra', 'Animal', 250 UNION ALL
+                     SELECT 'Ghost', 'Cheema Y', 'Area 51', 148 UNION ALL
+                     SELECT 'Brownie', 'Cheema Y', 'Area 51', 120 UNION ALL
+                     SELECT 'Not Sure', 'Cheema Y', 'Not Sure', 156 UNION ALL
+                     SELECT 'Cheema Y Intro', 'Cheema Y', 'ANYWAY', 158 UNION ALL
+                     SELECT 'LOA', 'Cheema Y', 'Area 51', 154 UNION ALL
+                     SELECT 'Ashke', 'Karan Aujla', 'AUJLA SZN 1', 218 UNION ALL
+                     SELECT 'Rap Killa', 'Karan Aujla', 'AUJLA SZN 1', 246 UNION ALL
+                     SELECT 'I''ma Do My Thing', 'Karan Aujla', 'P-POP CULTURE', 193 UNION ALL
+                     SELECT 'Never Left', 'Shubh', 'Never Left', 205
                     ) seed WHERE NOT EXISTS(SELECT 1 FROM songs s WHERE s.title=seed.title AND s.artist=seed.artist)
                 """);
+
+                // Seed requested Hindi & Punjabi classics/hits with moods if not already present
+                s.executeUpdate("""
+                    INSERT INTO songs(title, artist, album, duration, mood) SELECT seed.title, seed.artist, seed.album, seed.duration, seed.mood FROM (
+                     SELECT 'Apa Fer Milange' title, 'Savi Kahlon' artist, 'Apa Fer Milaange' album, 255 duration, 'Sad' mood UNION ALL
+                     SELECT 'Alfaaz', 'Alfaaz', 'Alfaaz', 209, 'Nostalgic' UNION ALL
+                     SELECT 'Haule Haule', 'Sukhwinder Singh', 'Rab Ne Bana Di Jodi', 263, 'Happy' UNION ALL
+                     SELECT 'Jeene Laga Hoon', 'Atif Aslam & Shreya Ghoshal', 'Ramaiya Vastavaiya', 236, 'Happy' UNION ALL
+                     SELECT 'Ranjha', 'B Praak & Jasleen Royal', 'Shershaah', 288, 'Sad' UNION ALL
+                     SELECT 'Saiyaara', 'Faheem Abdullah & Arslan Nizami', 'Saiyaara', 370, 'Sad' UNION ALL
+                     SELECT 'Kangna', 'Dr Zeus', 'Unda Da Influence', 210, 'Nostalgic' UNION ALL
+                     SELECT 'Chahun Main Ya Naa', 'Arijit Singh & Palak Muchhal', 'Aashiqui 2', 304, 'Romantic' UNION ALL
+                     SELECT 'Acchi Lagti Ho', 'Udit Narayan & Kavita Krishnamurthy', 'Kuch Naa Kaho', 378, 'Nostalgic' UNION ALL
+                     SELECT 'Tera Yaar Hoon Main', 'Arijit Singh', 'Sonu Ke Titu Ki Sweety', 264, 'Sad' UNION ALL
+                     SELECT 'Ye Vaada Raha', 'Kishore Kumar & Asha Bhosle', 'Yeh Vaada Raha', 285, 'Nostalgic' UNION ALL
+                     SELECT 'Dil To Pagal Hai', 'Lata Mangeshkar & Udit Narayan', 'Dil To Pagal Hai', 330, 'Nostalgic' UNION ALL
+                     SELECT 'Chura Liya Hai Tumne Jo Dil Ko', 'Asha Bhosle & Mohammed Rafi', 'Yaadon Ki Baaraat', 330, 'Nostalgic' UNION ALL
+                     SELECT 'Tum Se Hi', 'Mohit Chauhan', 'Jab We Met', 321, 'Romantic'
+                    ) seed WHERE NOT EXISTS(SELECT 1 FROM songs s WHERE s.title=seed.title AND s.artist=seed.artist)
+                """);
+
+                // Assign all 34 library songs to their curated moods
+                s.executeUpdate("UPDATE songs SET mood='Happy' WHERE LOWER(title) IN ('hass hass','lemonade','ashke','haule haule','jeene laga hoon')");
+                s.executeUpdate("UPDATE songs SET mood='Sad' WHERE LOWER(title) IN ('excuses','apa fer milange','ranjha','saiyaara','tera yaar hoon main')");
+                s.executeUpdate("UPDATE songs SET mood='Energetic' WHERE LOWER(title) IN ('winning speech','goat','ghost','brownie','not sure','cheema y intro','loa','rap killa','i''ma do my thing','never left','brown munde')");
+                s.executeUpdate("UPDATE songs SET mood='Romantic' WHERE LOWER(title) IN ('lover','pehle bhi main','softly','raataan lambiyan','heeriye','chahun main ya naa','tum se hi')");
+                s.executeUpdate("UPDATE songs SET mood='Nostalgic' WHERE LOWER(title) IN ('alfaaz','dil to pagal hai','chura liya hai tumne jo dil ko','kangna','acchi lagti ho','ye vaada raha')");
             }
         } catch (Exception ex) {
             System.err.println("Database initialization notice: " + ex.getMessage());

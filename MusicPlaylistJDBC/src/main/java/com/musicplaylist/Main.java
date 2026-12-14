@@ -1,7 +1,7 @@
 package com.musicplaylist;
 
 import com.musicplaylist.database.DBConnection;
-import com.musicplaylist.ui.MusicApp;
+import com.musicplaylist.ui.AuthFrame;
 
 import javax.swing.*;
 import java.io.File;
@@ -30,7 +30,8 @@ public class Main {
                         }
                     }
 
-                    new MusicApp().setVisible(true);
+                    DBConnection.ensureSchemaUpdates();
+                    new AuthFrame().setVisible(true);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(null,
                             "Cannot start MelodyDesk. Please check MySQL setup and credentials.\n" + ex.getMessage(),

@@ -48,11 +48,11 @@ public class ModeButton extends JButton {
         int cy = getHeight() / 2;
 
         if (hovering) {
-            g2.setColor(new Color(45, 45, 45));
+            g2.setColor(com.musicplaylist.util.AppTheme.isDarkMode() ? new Color(45, 45, 45) : new Color(224, 228, 236));
             g2.fillOval(cx - 15, cy - 15, 30, 30);
         }
 
-        g2.setColor(active ? new Color(29, 185, 84) : (hovering ? Color.WHITE : new Color(175, 175, 175)));
+        g2.setColor(active ? new Color(29, 185, 84) : (hovering ? com.musicplaylist.util.AppTheme.TEXT_PRIMARY : com.musicplaylist.util.AppTheme.TEXT_MUTED));
         g2.setFont(new Font("Segoe UI Symbol", Font.BOLD, 17));
         FontMetrics fm = g2.getFontMetrics();
         int tx = cx - fm.stringWidth(label) / 2;
